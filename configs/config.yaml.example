@@ -1,0 +1,39 @@
+openai:
+  base_url: "https://api.openai.com/v1"
+  api_key: "sk-your-key-here"
+  model: "gpt-4o"
+
+ivr:
+  max_turns: 25
+  max_speech_length: 200
+  context_limit_msg: "Session time limit exceeded. Goodbye."
+
+command:
+  enabled: true
+  whitelist:
+    - "ping"
+    - "traceroute"
+    - "dig"
+    - "whois"
+  timeout: 30
+
+actions:
+  - name: "transfer_to_human"
+    description: "Use this action when the user explicitly asks to speak to a human operator or support agent."
+    action_type: "transfer"
+    target: "PJSIP/placeholder"
+
+  - name: "transfer_to_noc"
+    description: "Use this action to escalate network-related issues (outages, packet loss, BGP/routing problems) to the Network Operations Center."
+    action_type: "transfer"
+    target: "PJSIP/placeholder"
+
+  - name: "transfer_to_abuse"
+    description: "Use this action when the user reports abuse, spam, or security incidents originating from our network."
+    action_type: "transfer"
+    target: "PJSIP/placeholder"
+
+  - name: "transfer_to_voicemail"
+    description: "Use this action during off-hours or when the requested department is unavailable, to route the caller to voicemail."
+    action_type: "transfer"
+    target: "PJSIP/placeholder"

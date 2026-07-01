@@ -1,0 +1,13 @@
+openai:
+  base_url: "https://api.openai.com/v1"
+  api_key: "sk-your-key-here"
+  model: "gpt-4o"
+ivr:
+  max_turns: 15
+  max_speech_length: 200
+  context_limit_msg: "Session time limit exceeded. Goodbye."
+actions:
+  - name: "transfer_to_human"
+    description: "Use this action when the user asks to speak to a human operator or support."
+    action_type: "transfer"
+    target: "SIP/1000"

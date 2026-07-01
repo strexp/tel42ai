@@ -8,9 +8,10 @@ import (
 
 // Config holds all application configuration.
 type Config struct {
-	OpenAI  OpenAIConfig `yaml:"openai"`
-	IVR     IVRConfig    `yaml:"ivr"`
-	Actions []Action     `yaml:"actions"`
+	OpenAI  OpenAIConfig  `yaml:"openai"`
+	IVR     IVRConfig     `yaml:"ivr"`
+	Command CommandConfig `yaml:"command"`
+	Actions []Action      `yaml:"actions"`
 }
 
 // OpenAIConfig holds OpenAI API configuration.
@@ -25,6 +26,13 @@ type IVRConfig struct {
 	MaxTurns        int    `yaml:"max_turns"`
 	MaxSpeechLength int    `yaml:"max_speech_length"`
 	ContextLimitMsg string `yaml:"context_limit_msg"`
+}
+
+// CommandConfig holds command execution settings.
+type CommandConfig struct {
+	Enabled   bool     `yaml:"enabled"`
+	Whitelist []string `yaml:"whitelist"`
+	Timeout   int      `yaml:"timeout"`
 }
 
 // Action defines a custom action that can be triggered by the LLM.

@@ -6,6 +6,11 @@ ivr:
   max_turns: 15
   max_speech_length: 200
   context_limit_msg: "Session time limit exceeded. Goodbye."
+command:
+  enabled: false
+  whitelist: []
+  timeout: 30
+
 actions:
   - name: "transfer_to_human"
     description: "Use this action when the user asks to speak to a human operator or support."

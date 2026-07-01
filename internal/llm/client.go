@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	"tel42ai/internal/config"
@@ -94,6 +95,27 @@ func (c *Client) initTools(cfg *config.Config) {
 						"speech_text": {Type: jsonschema.String, Description: "Message to say before executing action"},
 					},
 					Required: []string{"speech_text"},
+				},
+			},
+		})
+	}
+
+	// Add execute_command tool if enabled
+	if cfg.Command.Enabled {
+		whitelistStr := strings.Join(cfg.Command.Whitelist, ", ")
+		c.tools = append(c.tools, openai.Tool{
+			Type: openai.ToolTypeFunction,
+			Function: &openai.FunctionDefinition{
+				Name:        "execute_command",
+				Description: fmt.Sprintf("Execute a whitelisted system command with arguments. Allowed commands: %s", whitelistStr),
+				Parameters: jsonschema.Definition{
+					Type: jsonschema.Object,
+					Properties: map[string]jsonschema.Definition{
+						"speech_text": {Type: jsonschema.String, Description: "Message to say before executing the command"},
+						"command":     {Type: jsonschema.String, Description: fmt.Sprintf("The command to execute. Must be one of: %s", whitelistStr)},
+						"args":        {Type: jsonschema.String, Description: "Arguments for the command as a single string"},
+					},
+					Required: []string{"speech_text", "command"},
 				},
 			},
 		})

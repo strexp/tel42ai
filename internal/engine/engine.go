@@ -1,8 +1,13 @@
 package engine
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"os/exec"
+	"slices"
+	"strings"
+	"time"
 	"unicode/utf8"
 
 	"tel42ai/internal/config"
@@ -72,6 +77,9 @@ func (e *Engine) Run(ctx context.Context) {
 			e.llm.SendToolResult(action.ToolCallID, action.ActionName, "Call ended successfully.")
 			return
 
+		case "execute_command":
+			e.handleExecuteCommand(speechText, action)
+
 		default:
 			if speechText != "" {
 				e.client.SayTTS(speechText)
@@ -119,4 +127,66 @@ func (e *Engine) handleCustomAction(action *llm.NextAction) {
 		}
 	}
 	e.llm.SendToolResult(action.ToolCallID, action.ActionName, "System Error: Unknown tool executed.")
+}
+
+// handleExecuteCommand executes a whitelisted command with arguments.
+func (e *Engine) handleExecuteCommand(speechText string, action *llm.NextAction) {
+	if !e.cfg.Command.Enabled {
+		e.llm.SendToolResult(action.ToolCallID, action.ActionName, "System Error: Command execution is disabled.")
+		return
+	}
+
+	command, _ := action.Args["command"].(string)
+	args, _ := action.Args["args"].(string)
+
+	// Validate command is in whitelist
+	if !slices.Contains(e.cfg.Command.Whitelist, command) {
+		e.llm.SendToolResult(action.ToolCallID, action.ActionName,
+			fmt.Sprintf("System Error: Command '%s' is not in the whitelist.", command))
+		return
+	}
+
+	// Build command with arguments
+	var cmd *exec.Cmd
+	if args != "" {
+		cmd = exec.Command(command, strings.Fields(args)...)
+	} else {
+		cmd = exec.Command(command)
+	}
+
+	// Set timeout
+	timeout := time.Duration(e.cfg.Command.Timeout) * time.Second
+	if timeout <= 0 {
+		timeout = 30 * time.Second // default
+	}
+
+	// Execute with timeout
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd = exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...)
+
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+
+	err := cmd.Run()
+
+	// Prepare result
+	result := stdout.String()
+	if stderr.Len() > 0 {
+		result += "\nstderr: " + stderr.String()
+	}
+
+	if err != nil {
+		if ctx.Err() == context.DeadlineExceeded {
+			e.llm.SendToolResult(action.ToolCallID, action.ActionName,
+				fmt.Sprintf("Command timed out after %d seconds. Partial output: %s", e.cfg.Command.Timeout, result))
+		} else {
+			e.llm.SendToolResult(action.ToolCallID, action.ActionName,
+				fmt.Sprintf("Command failed: %v. Output: %s", err, result))
+		}
+		return
+	}
+
+	e.llm.SendToolResult(action.ToolCallID, action.ActionName, fmt.Sprintf("Command output: %s", result))
 }
